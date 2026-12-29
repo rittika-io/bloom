@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user settings, Theme Studio customization, gamification progress, garden & virtual room unlocks.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string", "description": "Preferred greeting name." },
+        "dailyIntention": { "type": "string", "description": "Short daily intention shown on Home." },
+        "points": { "type": "integer", "description": "Spendable Bloom Points balance." },
+        "xp": { "type": "integer", "description": "Lifetime experience points." },
+        "level": { "type": "integer", "description": "Current Bloom level." },
+        "themePreset": { "type": "string", "description": "Active Theme Studio preset." },
+        "customPrimaryHex": { "type": "string", "description": "Optional custom primary hex color." },
+        "customSecondaryHex": { "type": "string", "description": "Optional custom secondary hex color." },
+        "customAccentHex": { "type": "string", "description": "Optional custom accent hex color." },
+        "customBgHex": { "type": "string", "description": "Optional custom background hex color." },
+        "fontStyle": { "type": "string", "description": "Active typography pairing." },
+        "darkMode": { "type": "boolean", "description": "Dark mode toggle." },
+        "cardStyle": { "type": "string", "description": "Card appearance preset." },
+        "buttonStyle": { "type": "string", "description": "Button shape preset." },
+        "density": { "type": "string", "description": "Interface spacing density." },
+        "reducedMotion": { "type": "boolean", "description": "Reduced animation toggle." },
+        "soundMuted": { "type": "boolean", "description": "Ambient sound mute state." },
+        "notificationsEnabled": { "type": "boolean", "description": "Reminder toggle." },
+        "unlockedRoomItems": { "type": "array", "description": "Unlocked virtual room item IDs." },
+        "equippedRoomItems": { "type": "array", "description": "Placed virtual room item IDs." },
+        "unlockedGardenPlants": { "type": "array", "description": "Unlocked garden plant IDs." },
+        "claimedRewardKeys": { "type": "array", "description": "Deduplication keys for earned rewards." },
+        "studyScene": { "type": "string", "description": "Active virtual study deck scene." },
+        "studyWeather": { "type": "string", "description": "Study window weather." },
+        "studyTimeOfDay": { "type": "string", "description": "Study window time of day." },
+        "studyLampOn": { "type": "boolean", "description": "Interactive desk lamp state." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "points", "xp", "level", "themePreset", "fontStyle", "darkMode", "createdAt", "updatedAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "Flexible user habit supporting rest days, streaks, and garden blooming.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "iconName": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "scheduleType": { "type": "string", "enum": ["DAILY", "WEEKLY", "CUSTOM"] },
+        "targetDays": { "type": "array" },
+        "reminderTime": { "type": "string" },
+        "notes": { "type": "string" },
+        "completedDates": { "type": "array" },
+        "restDates": { "type": "array" },
+        "longestStreak": { "type": "integer" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "iconName", "colorHex", "scheduleType", "createdAt", "updatedAt"]
+    },
+    "BloomTask": {
+      "title": "BloomTask",
+      "description": "Task supporting priorities, Kanban status, subtasks, recurrence, and 5-Minute Start.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "status": { "type": "string", "enum": ["TODO", "IN_PROGRESS", "DONE"] },
+        "dueDate": { "type": "string" },
+        "dueTime": { "type": "string" },
+        "estimatedMinutes": { "type": "integer" },
+        "subtasks": { "type": "array" },
+        "notes": { "type": "string" },
+        "recurrence": { "type": "string", "enum": ["NONE", "DAILY", "WEEKLY", "MONTHLY"] },
+        "tinyFirstStep": { "type": "string" },
+        "postponeCount": { "type": "integer" },
+        "rewardClaimed": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "priority", "status", "estimatedMinutes", "completed", "createdAt", "updatedAt"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Academic and personal calendar event.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "date": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "location": { "type": "string" },
+        "notes": { "type": "string" },
+        "recurring": { "type": "boolean" },
+        "recurrenceRule": { "type": "string" },
+        "linkedTaskId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "date", "colorHex", "createdAt", "updatedAt"]
+    },
+    "BloomGoal": {
+      "title": "BloomGoal",
+      "description": "Long-term or short-term goal with milestones and linked habits/tasks.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "goalType": { "type": "string" },
+        "targetDate": { "type": "string" },
+        "milestones": { "type": "array" },
+        "progress": { "type": "integer" },
+        "linkedHabitIds": { "type": "array" },
+        "linkedTaskIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "goalType", "progress", "createdAt", "updatedAt"]
+    },
+    "VisionItem": {
+      "title": "VisionItem",
+      "description": "Vision board card with image URI, caption, and board name.",
+      "type": "object",
+      "properties": {
+        "boardName": { "type": "string" },
+        "caption": { "type": "string" },
+        "imageUri": { "type": "string" },
+        "paletteHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["boardName", "paletteHex", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Private daily reflection and mood log.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "mood": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "gratitude": { "type": "string" },
+        "highlight": { "type": "string" },
+        "promptUsed": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "mood", "createdAt", "updatedAt"]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Recorded focus or study session.",
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string" },
+        "subject": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "environment": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "elapsedSeconds": { "type": "integer" },
+        "distractionNotes": { "type": "string" },
+        "reflection": { "type": "string" },
+        "date": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mode", "date", "durationMinutes", "elapsedSeconds", "completed", "createdAt"]
+    },
+    "WeeklyReset": {
+      "title": "WeeklyReset",
+      "description": "Sunday Reset weekly review and reflection.",
+      "type": "object",
+      "properties": {
+        "weekKey": { "type": "string" },
+        "wins": { "type": "string" },
+        "reflection": { "type": "string" },
+        "nextPriorities": { "type": "array" },
+        "aiSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["weekKey", "createdAt", "updatedAt"]
+    },
+    "OverwhelmLog": {
+      "title": "OverwhelmLog",
+      "description": "Calming brain-dump reset session.",
+      "type": "object",
+      "properties": {
+        "brainDump": { "type": "string" },
+        "chosenPriority": { "type": "string" },
+        "tinyNextAction": { "type": "string" },
+        "estimatedMinutes": { "type": "integer" },
+        "whyItMatters": { "type": "string" },
+        "reflectionStarted": { "type": "string" },
+        "reflectionNeedsAttention": { "type": "string" },
+        "reflectionCanWait": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brainDump", "chosenPriority", "tinyNextAction", "estimatedMinutes", "createdAt", "updatedAt"]
+    },
+    "StudyRoom": {
+      "title": "StudyRoom",
+      "description": "Collaborative real-time Study Together room.",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string" },
+        "roomName": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "scene": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "active": { "type": "boolean" },
+        "timerRunning": { "type": "boolean" },
+        "timerDurationMinutes": { "type": "integer" },
+        "timerStartedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostId", "roomName", "inviteCode", "memberUids", "active", "timerRunning", "timerDurationMinutes", "createdAt", "updatedAt"]
+    },
+    "StudyRoomMessage": {
+      "title": "StudyRoomMessage",
+      "description": "Chat message inside a Study Together room.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "text", "memberUids", "createdAt"]
+    },
+    "StudyRoomParticipant": {
+      "title": "StudyRoomParticipant",
+      "description": "Live study status of a participant seated at a virtual desk.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "status": { "type": "string", "enum": ["FOCUSING", "BREAK", "IDLE"] },
+        "subject": { "type": "string" },
+        "deskColorHex": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "status", "memberUids", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Owner-only user profile and settings." },
+    "/users/{userId}/habits/{habitId}": { "schema": { "$ref": "#/entities/Habit" }, "description": "User habits." },
+    "/users/{userId}/tasks/{taskId}": { "schema": { "$ref": "#/entities/BloomTask" }, "description": "User tasks." },
+    "/users/{userId}/events/{eventId}": { "schema": { "$ref": "#/entities/CalendarEvent" }, "description": "User academic and personal calendar events." },
+    "/users/{userId}/goals/{goalId}": { "schema": { "$ref": "#/entities/BloomGoal" }, "description": "User goals." },
+    "/users/{userId}/vision/{itemId}": { "schema": { "$ref": "#/entities/VisionItem" }, "description": "User vision board items." },
+    "/users/{userId}/journal/{entryId}": { "schema": { "$ref": "#/entities/JournalEntry" }, "description": "User private journal entries." },
+    "/users/{userId}/focus_sessions/{sessionId}": { "schema": { "$ref": "#/entities/FocusSession" }, "description": "User focus session logs." },
+    "/users/{userId}/weekly_resets/{resetId}": { "schema": { "$ref": "#/entities/WeeklyReset" }, "description": "User Sunday Reset records." },
+    "/users/{userId}/overwhelm_logs/{logId}": { "schema": { "$ref": "#/entities/OverwhelmLog" }, "description": "User brain-dump reset logs." },
+    "/study_rooms/{roomId}": { "schema": { "$ref": "#/entities/StudyRoom" }, "description": "Collaborative study rooms." },
+    "/study_rooms/{roomId}/messages/{messageId}": { "schema": { "$ref": "#/entities/StudyRoomMessage" }, "description": "Room chat messages." },
+    "/study_rooms/{roomId}/participants/{participantId}": { "schema": { "$ref": "#/entities/StudyRoomParticipant" }, "description": "Live room participants." }
+  }
+}

@@ -1,0 +1,431 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptStringList(data, key, maxLen) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxLen && (data[key].size() == 0 || data[key][0] is string));
+    }
+
+    function isOptIntList(data, key, maxLen) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxLen && (data[key].size() == 0 || data[key][0] is int));
+    }
+
+    function isOptBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isValidTs(data, key) {
+      return data[key] is timestamp && data[key] <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             isOptString(data, 'dailyIntention', 240) &&
+             data.points is int && data.points >= 0 && data.points <= 10000000 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.level is int && data.level >= 1 && data.level <= 500 &&
+             data.themePreset is string && data.themePreset.size() >= 1 && data.themePreset.size() <= 40 &&
+             isOptString(data, 'customPrimaryHex', 12) &&
+             isOptString(data, 'customSecondaryHex', 12) &&
+             isOptString(data, 'customAccentHex', 12) &&
+             isOptString(data, 'customBgHex', 12) &&
+             data.fontStyle is string && data.fontStyle.size() >= 1 && data.fontStyle.size() <= 40 &&
+             data.darkMode is bool &&
+             isOptString(data, 'cardStyle', 40) &&
+             isOptString(data, 'buttonStyle', 40) &&
+             isOptString(data, 'density', 40) &&
+             isOptBool(data, 'reducedMotion') &&
+             isOptBool(data, 'soundMuted') &&
+             isOptBool(data, 'notificationsEnabled') &&
+             isOptStringList(data, 'unlockedRoomItems', 120) &&
+             isOptStringList(data, 'equippedRoomItems', 60) &&
+             isOptStringList(data, 'unlockedGardenPlants', 120) &&
+             isOptStringList(data, 'claimedRewardKeys', 500) &&
+             isOptString(data, 'studyScene', 40) &&
+             isOptString(data, 'studyWeather', 40) &&
+             isOptString(data, 'studyTimeOfDay', 40) &&
+             isOptBool(data, 'studyLampOn') &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidHabit(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 40 &&
+             data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 12 &&
+             data.scheduleType in ['DAILY', 'WEEKLY', 'CUSTOM'] &&
+             isOptIntList(data, 'targetDays', 7) &&
+             isOptString(data, 'reminderTime', 20) &&
+             isOptString(data, 'notes', 500) &&
+             isOptStringList(data, 'completedDates', 366) &&
+             isOptStringList(data, 'restDates', 366) &&
+             (!( 'longestStreak' in data) || (data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000)) &&
+             isOptBool(data, 'archived') &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidTask(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             isOptString(data, 'description', 1000) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] &&
+             data.status in ['TODO', 'IN_PROGRESS', 'DONE'] &&
+             isOptString(data, 'dueDate', 20) &&
+             isOptString(data, 'dueTime', 20) &&
+             data.estimatedMinutes is int && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 600 &&
+             isOptStringList(data, 'subtasks', 30) &&
+             isOptString(data, 'notes', 1000) &&
+             (!( 'recurrence' in data) || data.recurrence in ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY']) &&
+             isOptString(data, 'tinyFirstStep', 300) &&
+             (!( 'postponeCount' in data) || (data.postponeCount is int && data.postponeCount >= 0 && data.postponeCount <= 1000)) &&
+             isOptBool(data, 'rewardClaimed') &&
+             data.completed is bool &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidCalendarEvent(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+             isOptString(data, 'startTime', 20) &&
+             isOptString(data, 'endTime', 20) &&
+             data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 12 &&
+             isOptString(data, 'location', 120) &&
+             isOptString(data, 'notes', 500) &&
+             isOptBool(data, 'recurring') &&
+             isOptString(data, 'recurrenceRule', 40) &&
+             isOptString(data, 'linkedTaskId', 128) &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidGoal(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             isOptString(data, 'description', 1000) &&
+             data.goalType is string && data.goalType.size() >= 1 && data.goalType.size() <= 30 &&
+             isOptString(data, 'targetDate', 20) &&
+             isOptStringList(data, 'milestones', 30) &&
+             data.progress is int && data.progress >= 0 && data.progress <= 100 &&
+             isOptStringList(data, 'linkedHabitIds', 20) &&
+             isOptStringList(data, 'linkedTaskIds', 30) &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidVisionItem(data) {
+      return data.boardName is string && data.boardName.size() >= 1 && data.boardName.size() <= 60 &&
+             isOptString(data, 'caption', 200) &&
+             isOptString(data, 'imageUri', 600) &&
+             data.paletteHex is string && data.paletteHex.size() >= 4 && data.paletteHex.size() <= 12 &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidJournalEntry(data) {
+      return data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+             data.mood is string && data.mood.size() >= 1 && data.mood.size() <= 30 &&
+             isOptString(data, 'title', 140) &&
+             isOptString(data, 'content', 4000) &&
+             isOptString(data, 'gratitude', 600) &&
+             isOptString(data, 'highlight', 400) &&
+             isOptString(data, 'promptUsed', 240) &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidFocusSession(data) {
+      return data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 30 &&
+             isOptString(data, 'subject', 80) &&
+             isOptString(data, 'taskTitle', 160) &&
+             isOptString(data, 'environment', 40) &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 480 &&
+             data.elapsedSeconds is int && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 86400 &&
+             isOptString(data, 'distractionNotes', 1000) &&
+             isOptString(data, 'reflection', 600) &&
+             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+             data.completed is bool &&
+             isValidTs(data, 'createdAt');
+    }
+
+    function isValidWeeklyReset(data) {
+      return data.weekKey is string && data.weekKey.size() >= 4 && data.weekKey.size() <= 20 &&
+             isOptString(data, 'wins', 1000) &&
+             isOptString(data, 'reflection', 2000) &&
+             isOptStringList(data, 'nextPriorities', 10) &&
+             isOptString(data, 'aiSummary', 1500) &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidOverwhelmLog(data) {
+      return data.brainDump is string && data.brainDump.size() <= 4000 &&
+             data.chosenPriority is string && data.chosenPriority.size() <= 200 &&
+             data.tinyNextAction is string && data.tinyNextAction.size() <= 300 &&
+             data.estimatedMinutes is int && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 180 &&
+             isOptString(data, 'whyItMatters', 400) &&
+             isOptString(data, 'reflectionStarted', 500) &&
+             isOptString(data, 'reflectionNeedsAttention', 500) &&
+             isOptString(data, 'reflectionCanWait', 500) &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidStudyRoom(data) {
+      return data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.roomName is string && data.roomName.size() >= 1 && data.roomName.size() <= 80 &&
+             data.inviteCode is string && data.inviteCode.size() >= 4 && data.inviteCode.size() <= 12 &&
+             isOptString(data, 'scene', 40) &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20 &&
+             data.memberUids[0] is string &&
+             data.active is bool &&
+             data.timerRunning is bool &&
+             data.timerDurationMinutes is int && data.timerDurationMinutes >= 1 && data.timerDurationMinutes <= 180 &&
+             (!( 'timerStartedAtMs' in data) || data.timerStartedAtMs is int) &&
+             isValidTs(data, 'createdAt') &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    function isValidStudyMessage(data) {
+      return data.senderId is string && data.senderId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20 &&
+             request.auth.uid in data.memberUids &&
+             isValidTs(data, 'createdAt');
+    }
+
+    function isValidStudyParticipant(data, participantId) {
+      return data.userId is string && data.userId == participantId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.status in ['FOCUSING', 'BREAK', 'IDLE'] &&
+             isOptString(data, 'subject', 80) &&
+             isOptString(data, 'deskColorHex', 12) &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20 &&
+             request.auth.uid in data.memberUids &&
+             isValidTs(data, 'updatedAt');
+    }
+
+    // Owner-isolated user tree
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'points', 'xp', 'level', 'themePreset', 'fontStyle', 'darkMode', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(habitId) &&
+                         incoming().keys().hasAll(['title', 'category', 'iconName', 'colorHex', 'scheduleType', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'category', 'iconName', 'colorHex', 'scheduleType', 'targetDays', 'reminderTime', 'notes', 'completedDates', 'restDates', 'longestStreak', 'archived', 'createdAt', 'updatedAt']) &&
+                         isValidHabit(incoming());
+        allow update: if isOwner(userId) && isValidId(habitId) &&
+                         isValidHabit(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'iconName', 'colorHex', 'scheduleType', 'targetDays', 'reminderTime', 'notes', 'completedDates', 'restDates', 'longestStreak', 'archived', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(habitId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+                         incoming().keys().hasAll(['title', 'category', 'priority', 'status', 'estimatedMinutes', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'description', 'category', 'priority', 'status', 'dueDate', 'dueTime', 'estimatedMinutes', 'subtasks', 'notes', 'recurrence', 'tinyFirstStep', 'postponeCount', 'rewardClaimed', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidTask(incoming());
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+                         isValidTask(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'priority', 'status', 'dueDate', 'dueTime', 'estimatedMinutes', 'subtasks', 'notes', 'recurrence', 'tinyFirstStep', 'postponeCount', 'rewardClaimed', 'completed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(eventId) &&
+                         incoming().keys().hasAll(['title', 'category', 'date', 'colorHex', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'category', 'date', 'startTime', 'endTime', 'colorHex', 'location', 'notes', 'recurring', 'recurrenceRule', 'linkedTaskId', 'createdAt', 'updatedAt']) &&
+                         isValidCalendarEvent(incoming());
+        allow update: if isOwner(userId) && isValidId(eventId) &&
+                         isValidCalendarEvent(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'date', 'startTime', 'endTime', 'colorHex', 'location', 'notes', 'recurring', 'recurrenceRule', 'linkedTaskId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(goalId) &&
+                         incoming().keys().hasAll(['title', 'goalType', 'progress', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'description', 'goalType', 'targetDate', 'milestones', 'progress', 'linkedHabitIds', 'linkedTaskIds', 'createdAt', 'updatedAt']) &&
+                         isValidGoal(incoming());
+        allow update: if isOwner(userId) && isValidId(goalId) &&
+                         isValidGoal(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'goalType', 'targetDate', 'milestones', 'progress', 'linkedHabitIds', 'linkedTaskIds', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      match /vision/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+                         incoming().keys().hasAll(['boardName', 'paletteHex', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['boardName', 'caption', 'imageUri', 'paletteHex', 'createdAt', 'updatedAt']) &&
+                         isValidVisionItem(incoming());
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+                         isValidVisionItem(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['boardName', 'caption', 'imageUri', 'paletteHex', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /journal/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+                         incoming().keys().hasAll(['date', 'mood', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['date', 'mood', 'title', 'content', 'gratitude', 'highlight', 'promptUsed', 'createdAt', 'updatedAt']) &&
+                         isValidJournalEntry(incoming());
+        allow update: if isOwner(userId) && isValidId(entryId) &&
+                         isValidJournalEntry(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['date', 'mood', 'title', 'content', 'gratitude', 'highlight', 'promptUsed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /focus_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+                         incoming().keys().hasAll(['mode', 'date', 'durationMinutes', 'elapsedSeconds', 'completed', 'createdAt']) &&
+                         incoming().keys().hasOnly(['mode', 'subject', 'taskTitle', 'environment', 'durationMinutes', 'elapsedSeconds', 'distractionNotes', 'reflection', 'date', 'completed', 'createdAt']) &&
+                         isValidFocusSession(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /weekly_resets/{resetId} {
+        allow get: if isOwner(userId) && isValidId(resetId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(resetId) &&
+                         incoming().keys().hasAll(['weekKey', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['weekKey', 'wins', 'reflection', 'nextPriorities', 'aiSummary', 'createdAt', 'updatedAt']) &&
+                         isValidWeeklyReset(incoming());
+        allow update: if isOwner(userId) && isValidId(resetId) &&
+                         isValidWeeklyReset(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['weekKey', 'wins', 'reflection', 'nextPriorities', 'aiSummary', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(resetId);
+      }
+
+      match /overwhelm_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+                         incoming().keys().hasAll(['brainDump', 'chosenPriority', 'tinyNextAction', 'estimatedMinutes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['brainDump', 'chosenPriority', 'tinyNextAction', 'estimatedMinutes', 'whyItMatters', 'reflectionStarted', 'reflectionNeedsAttention', 'reflectionCanWait', 'createdAt', 'updatedAt']) &&
+                         isValidOverwhelmLog(incoming());
+        allow update: if isOwner(userId) && isValidId(logId) &&
+                         isValidOverwhelmLog(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['reflectionStarted', 'reflectionNeedsAttention', 'reflectionCanWait', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+
+    // Collaborative Study Together rooms (roomId doubles as invite code)
+    match /study_rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+      allow create: if isSignedIn() && isValidId(roomId) &&
+                       incoming().hostId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['hostId', 'roomName', 'inviteCode', 'memberUids', 'active', 'timerRunning', 'timerDurationMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['hostId', 'roomName', 'inviteCode', 'scene', 'memberUids', 'active', 'timerRunning', 'timerDurationMinutes', 'timerStartedAtMs', 'createdAt', 'updatedAt']) &&
+                       isValidStudyRoom(incoming());
+      allow update: if isSignedIn() && isValidId(roomId) &&
+                       isValidStudyRoom(incoming()) &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().inviteCode == existing().inviteCode &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Host/member room controls
+                         (request.auth.uid in existing().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['roomName', 'scene', 'active', 'timerRunning', 'timerDurationMinutes', 'timerStartedAtMs', 'memberUids', 'updatedAt'])) ||
+                         // Join room action: caller can only append their own UID
+                         (!(request.auth.uid in existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                          incoming().memberUids.hasAll(existing().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(roomId) && existing().hostId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+        allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in resource.data.memberUids;
+        allow create: if isSignedIn() && isValidId(messageId) &&
+                         incoming().keys().hasAll(['senderId', 'senderName', 'text', 'memberUids', 'createdAt']) &&
+                         incoming().keys().hasOnly(['senderId', 'senderName', 'text', 'memberUids', 'createdAt']) &&
+                         isValidStudyMessage(incoming());
+        allow update, delete: if false;
+      }
+
+      match /participants/{participantId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+        allow get: if isSignedIn() && isValidId(participantId) && request.auth.uid in resource.data.memberUids;
+        allow create: if isSignedIn() && isValidId(participantId) &&
+                         request.auth.uid == participantId &&
+                         incoming().keys().hasAll(['userId', 'displayName', 'status', 'memberUids', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'displayName', 'status', 'subject', 'deskColorHex', 'memberUids', 'updatedAt']) &&
+                         isValidStudyParticipant(incoming(), participantId);
+        allow update: if isSignedIn() && isValidId(participantId) &&
+                         request.auth.uid == participantId &&
+                         isValidStudyParticipant(incoming(), participantId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'status', 'subject', 'deskColorHex', 'memberUids', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(participantId) && request.auth.uid == participantId;
+      }
+    }
+  }
+}

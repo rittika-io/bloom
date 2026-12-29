@@ -1,0 +1,6 @@
+{
+  "name": "BLOOM",
+  "description": "Your personal life operating system for gentle habit tracking, task clarity, focus sessions, virtual study decks, journaling, and mindful growth.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
